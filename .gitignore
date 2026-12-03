@@ -1,0 +1,32 @@
+# Terraform local state (real infra details, may contain secrets)
+*.tfstate
+*.tfstate.*
+crash.log
+crash.*.log
+
+# Terraform working directory (downloaded providers)
+.terraform/
+
+# Variable files that may hold secrets
+*.tfvars
+*.tfvars.json
+
+# Local override files
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# Plan output files
+*.tfplan
+
+# Credentials and env files
+.env
+.env.*
+*.pem
+*.key
+
+# Editor and OS noise
+.vscode/
+.DS_Store
+Thumbs.db
