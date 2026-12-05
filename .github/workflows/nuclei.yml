@@ -1,0 +1,54 @@
+﻿name: Nuclei DAST scan
+
+on:
+  workflow_dispatch:
+
+jobs:
+  nuclei:
+    runs-on: ubuntu-latest
+
+    services:
+      juiceshop:
+        image: bkimminich/juice-shop
+        ports:
+          - 3000:3000
+
+    steps:
+      - name: Wait for Juice Shop to start
+        run: |
+          for i in $(seq 1 30); do
+            if curl -s -o /dev/null http://localhost:3000; then
+              echo "Juice Shop is up"; exit 0
+            fi
+            echo "waiting... ($i)"; sleep 5
+          done
+          echo "Juice Shop did not start"; exit 1
+
+      - name: Install Nuclei
+        uses: projectdiscovery/nuclei-action@v3
+        with:
+          version: latest
+          install-only: true
+
+      - name: Run Nuclei scan
+        run: |
+          nuclei -u http://localhost:3000 \
+            -severity low,medium,high,critical \
+            -jsonl -o nuclei-results.jsonl
+          touch nuclei-results.jsonl
+
+      - name: Save results as artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nuclei-results
+          path: nuclei-results.jsonl
+
+      - name: Fail if Nuclei found anything
+        run: |
+          COUNT=$(wc -l < nuclei-results.jsonl)
+          echo "Findings: $COUNT"
+          if [ "$COUNT" -gt 0 ]; then
+            echo "Nuclei found $COUNT issue(s). See the nuclei-results artifact."
+            exit 1
+          fi
